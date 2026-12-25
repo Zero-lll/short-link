@@ -31,12 +31,12 @@
         </el-select>
       </el-form-item>
       <el-form-item label="有效期" prop="v">
-        <el-radio-group v-model="formData.validDateType">
+        <el-radio-group v-model="formData.validDateType" @change="formData.validDate = null">
           <el-radio :label="0">永久</el-radio>
           <el-radio :label="1">自定义</el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item v-if="formData.validDateType === 1" label="选择时间">
+      <el-form-item v-if="formData.validDateType === 1" label="选择时间" prop="validDate">
         <el-date-picker
           :disabled-date="disabledDate"
           v-model="formData.validDate"
@@ -64,6 +64,7 @@
 </template>
 
 <script setup>
+import { validDateRule, disabledDate } from '../validDate'
 import { reactive, ref, onMounted, nextTick, watch, onBeforeUnmount, getCurrentInstance } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useStore } from 'vuex'
@@ -248,24 +249,8 @@ const formRule = reactive({
       trigger: 'blur'
     }
   ],
-  validDate: [
-    { required: false, message: '请输日期', trigger: 'blur' }
-    // {
-    //   validator: function (rule, value, callback) {
-    //     if (describeRows.value > maxDescribeRows.value) {
-    //       callback(new Error('超过输入' + maxDescribeRows.value + '行'))
-    //     } else {
-    //       callback()
-    //     }
-    //   },
-    //   trigger: 'blur'
-    // }
-  ]
+  validDate: [validDateRule]
 })
-// 限制日期选择器选择过去的时间
-const disabledDate = (time) => {
-  return new Date(time).getTime() < new Date().getTime() //选当前时间之后的时间
-}
 
 // 将输入框中的含有\n的字符串变为数组
 const transferStrToArray = (str) => {
@@ -307,18 +292,16 @@ const onSubmit = async (formEl) => {
       describes = transferStrToArray(describes)
       originUrls = transferStrToArray(originUrls)
       const res = await API.smallLinkPage.addLinks({ ...formData, describes, originUrls })
-      if (!res.data.data && res.data) {
-        ElMessage.success('创建成功！短链列表已开始下载')
-        emits('onSubmit', false)
-        submitDisable.value = false
-        downLoadXls(res)
-      } else if (!res?.data?.success) {
-        ElMessage.error(res?.data?.message)
-      } else {
-        ElMessage.success('创建成功！短链列表已开始下载')
-        emits('onSubmit', false)
-        submitDisable.value = false
+      submitDisable.value = false
+      // 校验失败时接口返回 JSON，不能把错误响应作为 Excel 下载。
+      if (res.headers['content-type']?.includes('application/json')) {
+        const error = JSON.parse(new TextDecoder().decode(res.data))
+        ElMessage.error(error.message)
+        return
       }
+      downLoadXls(res)
+      ElMessage.success('创建成功！短链列表已开始下载')
+      emits('onSubmit', false)
     } else {
       // ElMessage.error('创建失败！')
     }

@@ -75,7 +75,7 @@ public interface ShortLinkActualRemoteService {
      * @param requestParam 修改短链接请求参数
      */
     @PostMapping("/api/short-link/v1/update")
-    void updateShortLink(@RequestBody ShortLinkUpdateReqDTO requestParam);
+    Result<Void> updateShortLink(@RequestBody ShortLinkUpdateReqDTO requestParam);
 
     /**
      * 分页查询短链接

@@ -39,12 +39,12 @@
         </el-select>
       </el-form-item>
       <el-form-item label="有效期" prop="v">
-        <el-radio-group v-model="formData.validDateType">
+        <el-radio-group v-model="formData.validDateType" @change="formData.validDate = null">
           <el-radio :label="0">永久</el-radio>
           <el-radio :label="1">自定义</el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item v-if="formData.validDateType === 1" label="选择时间">
+      <el-form-item v-if="formData.validDateType === 1" label="选择时间" prop="validDate">
         <el-date-picker
           :disabled-date="disabledDate"
           v-model="formData.validDate"
@@ -72,6 +72,7 @@
 </template>
 
 <script setup>
+import { validDateRule, disabledDate } from '../validDate'
 import { reactive, ref, onMounted, nextTick, watch, onBeforeUnmount, getCurrentInstance } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useStore } from 'vuex'
@@ -262,24 +263,8 @@ const formRule = reactive({
       trigger: 'blur'
     }
   ],
-  validDate: [
-    { required: false, message: '请输日期', trigger: 'blur' }
-    // {
-    //   validator: function (rule, value, callback) {
-    //     if (describeRows.value > maxDescribeRows.value) {
-    //       callback(new Error('超过输入' + maxDescribeRows.value + '行'))
-    //     } else {
-    //       callback()
-    //     }
-    //   },
-    //   trigger: 'blur'
-    // }
-  ]
+  validDate: [validDateRule]
 })
-// 限制日期选择器选择过去的时间
-const disabledDate = (time) => {
-  return new Date(time).getTime() < new Date().getTime() //选当前时间之后的时间
-}
 
 // 将组件里面的确认和取消点击事件传出去
 const emits = defineEmits(['onSubmit', 'cancel'])

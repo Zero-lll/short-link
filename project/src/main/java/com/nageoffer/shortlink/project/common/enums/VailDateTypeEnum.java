@@ -17,8 +17,12 @@
 
 package com.nageoffer.shortlink.project.common.enums;
 
+import com.nageoffer.shortlink.project.common.convention.exception.ClientException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Date;
+import java.util.Objects;
 
 /**
  * 有效期类型
@@ -39,4 +43,18 @@ public enum VailDateTypeEnum {
 
     @Getter
     private final int type;
+
+    /** 永久短链清除残留日期，自定义短链必须在未来失效。 */
+    public static Date normalize(Integer type, Date validDate) {
+        if (Objects.equals(type, PERMANENT.type)) {
+            return null;
+        }
+        if (!Objects.equals(type, CUSTOM.type)) {
+            throw new ClientException("请选择有效期类型");
+        }
+        if (validDate == null || !validDate.after(new Date())) {
+            throw new ClientException("请选择未来的失效时间");
+        }
+        return validDate;
+    }
 }
