@@ -64,6 +64,7 @@
         <div v-if="!isRecycleBin" class="buttons-box">
           <h2>{{ editableTabs[selectedIndex]?.name }} <small>{{ totalNums }} 条短链</small></h2>
           <div>
+            <el-button @click="queryPage()" :icon="Refresh">刷新列表</el-button>
             <el-button @click="isAddSmallLinks = true">批量创建</el-button>
             <el-button type="primary" @click="isAddSmallLink = true"><el-icon><Plus /></el-icon>创建短链</el-button>
           </div>
@@ -144,7 +145,7 @@
             <template #header>
               <el-dropdown>
                 <div :class="{ orderIndex: orderIndex === 1 }" class="block" style="margin-top: 3px">
-                  <span>访问次数</span>
+                  <span>PV 访问量</span>
                   <el-icon>
                     <CaretBottom />
                   </el-icon>
@@ -168,18 +169,18 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="访问人数" prop="people" width="120">
+          <el-table-column label="访客标识数" prop="people" width="120">
             <template #header>
               <el-dropdown>
                 <div :class="{ orderIndex: orderIndex === 2 }" class="block" style="margin-top: 3px">
-                  <span>访问人数</span>
+                  <span>UV 访客数</span>
                   <el-icon>
                     <CaretBottom />
                   </el-icon>
                 </div>
                 <template #dropdown>
-                  <el-dropdown-item @click="pageParams.orderTag = 'todayUv', orderIndex = 2">今日访问人数</el-dropdown-item>
-                  <el-dropdown-item @click="pageParams.orderTag = 'totalUv', orderIndex = 2">累计访问人数</el-dropdown-item>
+                  <el-dropdown-item @click="pageParams.orderTag = 'todayUv', orderIndex = 2">今日访客标识数</el-dropdown-item>
+                  <el-dropdown-item @click="pageParams.orderTag = 'totalUv', orderIndex = 2">累计访客标识数</el-dropdown-item>
                 </template>
               </el-dropdown>
             </template>
@@ -200,7 +201,7 @@
             <template #header>
               <el-dropdown>
                 <div :class="{ orderIndex: orderIndex === 3 }" class="block" style="margin-top: 3px">
-                  <span>IP数</span>
+                  <span>独立 IP</span>
                   <el-icon>
                     <CaretBottom />
                   </el-icon>
@@ -224,17 +225,10 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column fixed="right" label="操作" width="180">
+          <el-table-column fixed="right" label="操作" width="192">
             <template #default="scope">
               <div style="display: flex; align-items: center">
-                <!-- <el-link
-                :underline="false"
-                class="el-link"
-                type="primary"
-                @click="chartsVisible(row?.info)"
-                >数据</el-link
-              >
-              <el-link :underline="false" class="el-link" type="primary">编辑</el-link> -->
+                <button v-if="!isRecycleBin" class="route-info" @click="inspectRow = scope.row">详情</button>
                 <!-- 表格中的数据按钮 -->
                 <el-tooltip show-after="500" class="box-item" effect="dark" content="查看图表" placement="bottom-end">
                   <el-icon class="table-edit" @click="chartsVisible(scope.row)">
@@ -292,6 +286,7 @@
         </div>
       </div>
     </div>
+    <LinkDetails v-if="inspectRow" :row="inspectRow" :state="status(inspectRow)" @close="inspectRow = null" />
     <!-- 查看数据弹框 -->
     <ChartsInfo style="width: 880px" ref="chartsInfoRef" :title="chartsInfoTitle" :info="chartsInfo"
       :tableInfo="tableInfo" :isGroup="isGroup" :nums="nums" :favicon="favicon1" :originUrl="originUrl1"
@@ -345,6 +340,8 @@
 </template>
 
 <script setup>
+import { Refresh } from '@element-plus/icons-vue'
+import LinkDetails from './components/LinkDetails.vue'
 import ExpiryBadge from '@/features/expiry/ExpiryBadge.vue'
 import { expiryStatus } from '@/features/expiry/status.mjs'
 import { ref, reactive, onMounted, onBeforeUnmount, getCurrentInstance, watch, nextTick } from 'vue'
@@ -556,6 +553,7 @@ watch(
 onMounted(() => {
   initSortable('sortOptions')
 })
+const inspectRow = ref(null)
 const tableData = ref([])
 const pageParams = reactive({
   gid: null,
@@ -913,9 +911,19 @@ const removeLink = (data) => {
   }
 }
 
+.route-info {
+  border: 0;
+  background: transparent;
+  color: #07695f;
+  font-size: 14px;
+  margin-right: 15px;
+  cursor: pointer;
+  &:hover {text-decoration: underline}
+}
+
 .table-edit {
-  font-size: 20px;
-  margin-right: 20px;
+  font-size: 19px;
+  margin-right: 14px;
   color: #16736e;
   cursor: pointer;
 }

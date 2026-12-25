@@ -25,7 +25,7 @@ const router = createRouter({
           path: 'space',
           name: 'MySpace',
           component: () => import('@/views/links/LinkWorkspace.vue'),
-          meta: { title: '短链工作台' }
+          meta: { title: '短链管理控制台' }
         },
         {
           path: 'recycleBin',

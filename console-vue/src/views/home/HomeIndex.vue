@@ -1,7 +1,7 @@
 <template>
   <header class="topbar">
     <RouterLink to="/home/space" class="brand"><img src="/mark.svg" width="32" alt="">LinkScope</RouterLink>
-    <RouterLink to="/home/space" class="nav">短链工作台</RouterLink>
+    <RouterLink to="/home/space" class="nav">短链管理控制台</RouterLink>
     <el-dropdown>
       <button class="profile">{{ username }} <el-icon><ArrowDown /></el-icon></button>
       <template #dropdown>

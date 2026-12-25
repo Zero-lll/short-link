@@ -3,16 +3,19 @@
     <section>
       <div class="intro">
         <strong><img src="/mark.svg" width="36" alt=""> LinkScope</strong>
-        <h1>短链工作台</h1>
-        <p>创建短链，查看访问趋势，及时处理即将到期的链接。</p>
-        <div class="sample">
-          <small>有效期预览</small>
-          <div>活动报名页 <b>24 小时内到期</b></div>
-          <div>产品帮助中心 <b>永久有效</b></div>
+        <h1>短链路由与访问分析</h1>
+        <div class="flow">
+          <code>GET /{shortUri}</code>
+          <ol>
+            <li><b>解析路由</b><span>按域名和短码查询 Redis</span></li>
+            <li><b>缓存未命中</b><span>通过路由表定位分组，回源查询有效记录</span></li>
+            <li><b>返回 302</b><span>Location 指向目标地址或失效页</span></li>
+          </ol>
+          <footer>访问统计由 Redis Streams 异步汇总</footer>
         </div>
       </div>
       <div class="panel">
-        <h2>{{ isLogin ? '登录工作台' : '创建账号' }}</h2>
+        <h2>{{ isLogin ? '登录控制台' : '创建账号' }}</h2>
         <el-form :key="isLogin" ref="form" :model="fields" label-position="top"
           :rules="isLogin ? loginFormRule : addFormRule" @submit.prevent="submit">
           <el-form-item v-for="[key,label] in inputs" :key="key" :label="label" :prop="key">
@@ -42,7 +45,13 @@ const router = useRouter()
 const isLogin = ref(true)
 const loading = ref(false)
 const form = ref()
-const fields = reactive({ username: '', password: '', phone: '', mail: '', realName: '' })
+const demo = import.meta.env.MODE === 'demo' && ['localhost', '127.0.0.1'].includes(location.hostname)
+const loginFields = reactive({
+  username: demo ? import.meta.env.VITE_DEMO_USERNAME : '',
+  password: demo ? import.meta.env.VITE_DEMO_PASSWORD : ''
+})
+const registerFields = reactive({ username: '', password: '', phone: '', mail: '', realName: '' })
+const fields = computed(() => isLogin.value ? loginFields : registerFields)
 const inputs = computed(() => [
   ['username', '用户名'],
   ...isLogin.value ? [] : [['mail', '邮箱'], ['phone', '手机号'], ['realName', '姓名']],
@@ -87,9 +96,9 @@ async function submit() {
   if (loading.value || !await form.value.validate().catch(() => false)) return
   loading.value = true
   try {
-    const { username, password } = fields
+    const { username, password } = fields.value
     if (!isLogin.value) {
-      const { data } = await api.addUser(fields)
+      const { data } = await api.addUser(registerFields)
       if (!data.success) return ElMessage.warning(data.message)
     }
     const { data } = await api.login({ username, password })
@@ -110,19 +119,23 @@ async function submit() {
 
 <style scoped>
 .access {min-height:100vh;display:grid;place-items:center;background:#edf4f2;padding:28px 16px}
-section {display:grid;grid-template-columns:1fr 1fr;width:min(880px,100%);border-radius:24px;overflow:hidden;background:white;box-shadow:0 22px 70px #133a341a}
+section {display:grid;grid-template-columns:1.1fr 1fr;width:min(960px,100%);border-radius:24px;overflow:hidden;background:white;box-shadow:0 22px 70px #133a341a}
 .intro,.panel {padding:48px;display:flex;flex-direction:column;justify-content:center}
 .intro {background:linear-gradient(135deg,#102d35,#125951);color:white}
-strong,.sample div {display:flex;align-items:center;gap:12px}
+strong {display:flex;align-items:center;gap:12px}
 strong {font-size:22px;letter-spacing:-.6px}
-h1 {font-size:36px;margin:52px 0 10px}
-p,small {color:#c0dfda;line-height:1.8}
-.sample {margin-top:44px;padding:18px;background:#ffffff0a;border:1px solid #ffffff30;border-radius:14px}
-.sample div {justify-content:space-between;margin-top:16px;font-size:14px}
-b {font-weight:500;font-size:12px;color:#a6efd7}
-.sample div:first-of-type b {color:#ffcf80}
+h1 {font-size:28px;margin:38px 0 22px}
+.flow {font-size:14px;color:#d5eeea}
+code {color:#88f2d3;font:600 15px Consolas,monospace}
+ol {margin:18px 0 24px 5px;padding:0}
+li {position:relative;padding:0 0 18px 20px;border-left:1px solid #619c95}
+li:last-child {border-color:transparent;padding-bottom:0}
+li::before {content:'';position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:50%;background:#87e2ca}
+b {display:block;color:white;margin-bottom:3px}
+span {font-size:13px}
+footer {font-size:13px;border-top:1px solid #ffffff30;padding-top:16px}
 h2 {font-size:24px;margin-bottom:24px;color:#153940}
 .el-button {width:100%;margin-top:8px}
 .switch {margin-top:24px;background:none;border:none;color:#087469;cursor:pointer}
-@media(max-width:720px){section{grid-template-columns:1fr}.intro,.panel{padding:24px}.sample,h1,p{display:none}}
+@media(max-width:720px){section{grid-template-columns:1fr}.intro,.panel{padding:24px}.flow,h1{display:none}}
 </style>
