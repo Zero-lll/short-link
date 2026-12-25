@@ -1,35 +1,17 @@
-# smallMark
+# LinkScope 控制台
 
-This template should help get you started developing with Vue 3 in Vite.
+使用 Vue 3、Element Plus、Vite。开发时通过 vite.config.js 中的 /api 代理访问网关，无需把管理接口地址写进组件。
 
-## Recommended IDE Setup
-
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur) + [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin).
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
-
-## Project Setup
-
-```sh
-pnpm install
+```bash
+npm ci --legacy-peer-deps --ignore-scripts
+npm run dev
+node --test tests/expiry.test.mjs
+npm run build
 ```
 
-### Compile and Hot-Reload for Development
+- [页面入口](src/router/index.js) 连接登录、工作台和账户设置。
+- [短链工作台](src/views/links/LinkWorkspace.vue) 管理当前分组、分页、图表和回收站。
+- [有效期模块](src/features/expiry) 包含纯时间判断、表单校验和标签。列表共用一个定时器，离开页面时释放。
+- [接口封装](src/api/modules) 负责请求网关。生成短链的实际域名由后端配置决定。
 
-```sh
-pnpm dev
-```
-
-### Compile and Minify for Production
-
-```sh
-pnpm build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-pnpm lint
-```
+[返回项目说明](../README.md)

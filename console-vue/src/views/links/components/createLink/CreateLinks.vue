@@ -64,7 +64,7 @@
 </template>
 
 <script setup>
-import { validDateRule, disabledDate } from '../validDate'
+import { validDateRule, disabledDate } from '@/features/expiry/validation'
 import { reactive, ref, onMounted, nextTick, watch, onBeforeUnmount, getCurrentInstance } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useStore } from 'vuex'

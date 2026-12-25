@@ -5,7 +5,7 @@
         <div>
           短链分组<span> 共{{ editableTabs?.length }}组</span>
         </div>
-        <div class="hover-box" style="width: 24px" @click="showAddGroup">
+        <div class="hover-box" title="添加分组" style="width: 24px" @click="showAddGroup">
           <img src="@/assets/svg/添加.svg" alt="" />
         </div>
       </div>
@@ -62,11 +62,10 @@
       <div class="table-box">
         <!-- 默认展示创建短链输入框和按钮 -->
         <div v-if="!isRecycleBin" class="buttons-box">
-          <div style="width: 100%; display: flex">
-            <!-- <el-input style="flex: 1; margin-right: 20px" placeholder="请输入http://或https://开头的连接或引用跳转程序"></el-input> -->
-            <el-button class="addButton" type="primary" style="width: 130px; margin-right: 10px"
-              @click="isAddSmallLink = true">创建短链</el-button>
-            <el-button style="width: 130px; margin-right: 10px" @click="isAddSmallLinks = true">批量创建</el-button>
+          <h2>{{ editableTabs[selectedIndex]?.name }} <small>{{ totalNums }} 条短链</small></h2>
+          <div>
+            <el-button @click="isAddSmallLinks = true">批量创建</el-button>
+            <el-button type="primary" @click="isAddSmallLink = true"><el-icon><Plus /></el-icon>创建短链</el-button>
           </div>
         </div>
         <!-- 展示回收站信息 -->
@@ -83,8 +82,7 @@
               暂无链接
             </div>
           </template>
-          <el-table-column type="selection" width="35" />
-          <el-table-column label="短链接信息" prop="info" min-width="300">
+          <el-table-column label="短链接信息" prop="info" min-width="278">
             <template #header>
               <el-dropdown>
                 <div :class="{ orderIndex: orderIndex === 0 }" class="block" style="margin-top: 3px">
@@ -100,7 +98,7 @@
             </template>
             <template #default="scope">
               <div class="table-link-box" :class="{
-                isExpire: scope?.row?.validDateType === 1 && !isExpire(scope?.row?.validDate)
+                isExpire: status(scope.row) === 'expired'
               }">
                 <img :src="getImgUrl(scope.row.favicon)" :key="scope?.row?.id" width="20" height="20" alt="" />
                 <div class="name-date">
@@ -109,11 +107,7 @@
                   </el-tooltip>
                   <div class="time" style="display: flex">
                     <span>{{ scope.row.createTime }}</span>
-                    <el-tooltip show-after="500" v-if="scope?.row?.validDate" :content="'到期时间：' + scope?.row?.validDate">
-                      <img v-if="isExpire(scope?.row?.validDate)" width="18" height="18" src="@/assets/png/沙漏倒计时.png"
-                        alt="" />
-                      <div v-else><span>已失效</span></div>
-                    </el-tooltip>
+                    <ExpiryBadge :state="status(scope.row)" :date="scope.row.validDate" />
                   </div>
                 </div>
               </div>
@@ -124,7 +118,7 @@
               <div class="table-url-box">
                 <!-- 当失效后就不能在点击跳转了 -->
                 <el-link type="primary" :underline="false" target="_blank"
-                  :disabled="scope?.row?.validDateType === 1 && !isExpire(scope?.row?.validDate)"
+                  :disabled="status(scope.row) === 'expired'"
                   :href="'http://' + scope.row.fullShortUrl">{{ scope.row.domain + '/' + scope.row.shortUri }}</el-link>
                 <el-tooltip show-after="500" :content="scope.row.originUrl">
                   <span>{{ scope.row.originUrl }}</span>
@@ -132,7 +126,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="copy" width="170">
+          <el-table-column prop="copy" width="96">
             <template #default="scope">
               <div style="display: flex; align-items: center">
                 <!-- 二维码 -->
@@ -334,28 +328,8 @@
     </el-dialog>
     <!-- 创建短链弹框 -->
     <el-dialog @close="afterAddLink" v-model="isAddSmallLink" title="创建链接">
-      <el-tabs class="demo-tabs">
-        <el-tab-pane>
-          <template #label>
-            <span class="custom-tabs-label">
-              <el-icon>
-                <Link />
-              </el-icon>
-              <span>普通跳转</span>
-            </span>
-          </template>
           <CreateLink ref="createLink1Ref" :groupInfo="editableTabs" @onSubmit="addLink" @cancel="cancelAddLink"
             :defaultGid="pageParams.gid" :is-single="true"></CreateLink>
-        </el-tab-pane>
-        <el-tab-pane>
-          <template #label>
-            <span class="custom-tabs-label">
-              <el-icon>
-                <Connection />
-              </el-icon>
-              <span>随机跳转</span>
-            </span> </template>暂未开发</el-tab-pane>
-      </el-tabs>
     </el-dialog>
     <!-- 修改短链信息弹框 -->
     <el-dialog @close="afterAddLink" v-model="isEditLink" title="编辑链接">
@@ -371,7 +345,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, getCurrentInstance, watch, nextTick } from 'vue'
+import ExpiryBadge from '@/features/expiry/ExpiryBadge.vue'
+import { expiryStatus } from '@/features/expiry/status.mjs'
+import { ref, reactive, onMounted, onBeforeUnmount, getCurrentInstance, watch, nextTick } from 'vue'
 import Sortable from 'sortablejs'
 import { cloneDeep } from 'lodash'
 import ChartsInfo from './components/chartsInfo/ChartsInfo.vue'
@@ -729,12 +705,14 @@ const getImgUrl = (url) => {
   return url ?? defaultImg
 }
 // 判断链接是否过期
-const isExpire = (validDate) => {
-  if (validDate) {
-    const date = new Date(validDate).getTime()
-    return new Date().getTime() < date
-  }
-}
+const now = ref(Date.now())
+const status = (row) => expiryStatus(row, now.value)
+let clock
+onMounted(() => {
+  clock = window.setInterval(() => { now.value = Date.now() }, 1000)
+})
+onBeforeUnmount(() => window.clearInterval(clock))
+
 // 复制链接
 const copyUrl = (url) => {
   let eInput = document.createElement('input')
@@ -853,9 +831,7 @@ const removeLink = (data) => {
   .item-box {
     height: 43px;
     width: 190px;
-    font-family:
-      PingFangSC-Semibold,
-      PingFang SC;
+    font-family: inherit;
     font-weight: 520;
   }
 
@@ -924,8 +900,8 @@ const removeLink = (data) => {
 }
 
 .selectedItem {
-  color: #3464e0 !important;
-  background-color: #ebeffa !important;
+  color: #08776c !important;
+  background-color: #e2f4ee !important;
   font-weight: 600 !important;
 }
 
@@ -940,7 +916,7 @@ const removeLink = (data) => {
 .table-edit {
   font-size: 20px;
   margin-right: 20px;
-  color: #3677c2;
+  color: #16736e;
   cursor: pointer;
 }
 
@@ -960,10 +936,16 @@ const removeLink = (data) => {
 .content-box {
   flex: 1;
   padding: 16px;
-  background-color: #eef0f5;
+  background-color: #f1f5f5;
   position: relative;
 
   .table-box {
+    border-radius: 14px;
+    box-shadow: 0 2px 8px #163e4010;
+    overflow: hidden;
+    h2 {font-size:19px;color:#163b40}
+    h2 small {font-size:13px;font-weight:400;color:#62787b;margin-left:8px}
+    .el-button .el-icon {margin-right:6px}
     background-color: #ffffff;
     height: 100%;
 
@@ -1134,7 +1116,7 @@ const removeLink = (data) => {
 }
 
 .orderIndex {
-  color: #3677c2;
+  color: #16736e;
 }
 
 .sortOptions {

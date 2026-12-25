@@ -24,8 +24,8 @@ const router = createRouter({
           // 前面不能加/
           path: 'space',
           name: 'MySpace',
-          component: () => import('@/views/mySpace/MySpaceIndex.vue'),
-          meta: { title: '我的空间' }
+          component: () => import('@/views/links/LinkWorkspace.vue'),
+          meta: { title: '短链工作台' }
         },
         {
           path: 'recycleBin',
@@ -44,20 +44,12 @@ const router = createRouter({
   ]
 })
 
-// eslint-disable-next-line no-unused-vars
-router.beforeEach(async (to, from, next) => {
-  // 从localstorage中先获取token，并赋给chookies，如果还存在token，而且还处于正常登录状态就直接将token和username赋给cookies，用户徐的数据请求
-  setToken(localStorage.getItem('token'))
-  setUsername(localStorage.getItem('username'))
-  const token = getToken()
-  if (to.path === '/login') {
-    next()
-  }
-  if (isNotEmpty(token)) {
-    next()
-  } else {
-    next('/login')
-  }
+router.beforeEach((to) => {
+  const token = localStorage.getItem('token')
+  if (token) setToken(token)
+  const username = localStorage.getItem('username')
+  if (username) setUsername(username)
+  if (to.path !== '/login' && !isNotEmpty(getToken())) return '/login'
 })
 
 export default router
